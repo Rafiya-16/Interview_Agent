@@ -3,6 +3,8 @@ import path from "path";
 import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import { handleInterviewRequest, getSession, getAllSessions } from "./server/interviewEngine";
+import candidatesData from "./data/candidates.json";
+import curriculumData from "./data/curriculum.json";
 
 async function startServer() {
   const app = express();
@@ -23,9 +25,9 @@ async function startServer() {
         const raw = fs.readFileSync(filePath, "utf-8");
         return res.json(JSON.parse(raw));
       }
-      return res.status(404).json({ error: "candidates.json not found" });
+      return res.json(candidatesData);
     } catch (err: any) {
-      return res.status(500).json({ error: err.message });
+      return res.json(candidatesData);
     }
   });
 
@@ -37,9 +39,9 @@ async function startServer() {
         const raw = fs.readFileSync(filePath, "utf-8");
         return res.json(JSON.parse(raw));
       }
-      return res.status(404).json({ error: "curriculum.json not found" });
+      return res.json(curriculumData);
     } catch (err: any) {
-      return res.status(500).json({ error: err.message });
+      return res.json(curriculumData);
     }
   });
 

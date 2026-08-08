@@ -1,49 +1,87 @@
 import {
   Candidate,
   Curriculum,
-  FeedbackReport,
   InterviewApiRequest,
   InterviewApiResponse,
   InterviewState,
 } from "../types/interview";
+import candidatesJson from "../../data/candidates.json";
+import curriculumJson from "../../data/curriculum.json";
+import { handleInterviewRequest, getSession } from "../../server/interviewEngine";
 
 export async function fetchCandidates(): Promise<{ candidates: Candidate[] }> {
-  const res = await fetch("/api/candidates");
-  if (!res.ok) {
-    throw new Error(`Failed to load candidates: ${res.statusText}`);
+  try {
+    const res = await fetch("/api/candidates");
+    const contentType = res.headers.get("content-type") || "";
+    if (res.ok && contentType.includes("application/json")) {
+      const data = await res.json();
+      if (data && Array.isArray(data.candidates)) {
+        return data;
+      }
+    }
+  } catch (e) {
+    console.warn("[API Service] /api/candidates endpoint unavailable, using bundled candidates dataset fallback.");
   }
-  return res.json();
+
+  // Resilient fallback for static deployments (e.g., Vercel, GitHub Pages)
+  return candidatesJson as unknown as { candidates: Candidate[] };
 }
 
 export async function fetchCurriculum(): Promise<Curriculum> {
-  const res = await fetch("/api/curriculum");
-  if (!res.ok) {
-    throw new Error(`Failed to load curriculum: ${res.statusText}`);
+  try {
+    const res = await fetch("/api/curriculum");
+    const contentType = res.headers.get("content-type") || "";
+    if (res.ok && contentType.includes("application/json")) {
+      const data = await res.json();
+      if (data && data.cohort) {
+        return data;
+      }
+    }
+  } catch (e) {
+    console.warn("[API Service] /api/curriculum endpoint unavailable, using bundled curriculum dataset fallback.");
   }
-  return res.json();
+
+  // Resilient fallback for static deployments
+  return curriculumJson as unknown as Curriculum;
 }
 
 export async function postInterview(request: InterviewApiRequest): Promise<InterviewApiResponse> {
-  const res = await fetch("/api/interview", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(request),
-  });
+  try {
+    const res = await fetch("/api/interview", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(request),
+    });
 
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || `HTTP error! status: ${res.status}`);
+    const contentType = res.headers.get("content-type") || "";
+    if (res.ok && contentType.includes("application/json")) {
+      return await res.json();
+    }
+  } catch (e) {
+    console.warn("[API Service] /api/interview endpoint unavailable, processing interview state locally.");
   }
 
-  return res.json();
+  // Fallback to isomorphic interview state machine
+  return await handleInterviewRequest(request);
 }
 
 export async function fetchSession(sessionId: string): Promise<InterviewState> {
-  const res = await fetch(`/api/session/${sessionId}`);
-  if (!res.ok) {
-    throw new Error(`Failed to load session: ${res.statusText}`);
+  try {
+    const res = await fetch(`/api/session/${sessionId}`);
+    const contentType = res.headers.get("content-type") || "";
+    if (res.ok && contentType.includes("application/json")) {
+      return await res.json();
+    }
+  } catch (e) {
+    console.warn(`[API Service] /api/session/${sessionId} unavailable, retrieving local session state.`);
   }
-  return res.json();
+
+  const localState = getSession(sessionId);
+  if (localState) {
+    return localState;
+  }
+
+  throw new Error(`Session ${sessionId} not found.`);
 }

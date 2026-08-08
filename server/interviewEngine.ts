@@ -1,5 +1,4 @@
-import fs from "fs";
-import path from "path";
+import curriculumJson from "../data/curriculum.json";
 import {
   Candidate,
   Curriculum,
@@ -20,19 +19,8 @@ import { generateQuestion } from "./questionGenerator";
 const sessionsStore = new Map<string, InterviewState>();
 
 // Load curriculum data from JSON
-let curriculumData: Curriculum | null = null;
 function loadCurriculum(): Curriculum {
-  if (!curriculumData) {
-    const filePath = path.join(process.cwd(), "data", "curriculum.json");
-    if (fs.existsSync(filePath)) {
-      const raw = fs.readFileSync(filePath, "utf-8");
-      curriculumData = JSON.parse(raw);
-    } else {
-      // Fallback empty structure
-      curriculumData = { cohort: "AI Cohort", modules: [], days: [] };
-    }
-  }
-  return curriculumData!;
+  return curriculumJson as unknown as Curriculum;
 }
 
 // Helper to get session by ID
