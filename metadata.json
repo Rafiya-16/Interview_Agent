@@ -1,0 +1,6 @@
+{
+  "name": "AI Adaptive Interview Agent",
+  "description": "Adaptive technical interview agent that dynamically conducts personalized technical interviews based on candidate profiles, 31-day AI curriculum, and candidate mission signals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
